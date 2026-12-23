@@ -1,0 +1,6 @@
+{
+  "name": "EyeROV Equipment Tracker",
+  "description": "Real-time marine ROV equipment inventory and status tracking dashboard with JWT auth, WebSocket sync, SQLite persistence, and FastAPI Docker monorepo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
