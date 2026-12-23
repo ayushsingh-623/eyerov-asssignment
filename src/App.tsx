@@ -1,18 +1,9 @@
 import {
-  Activity,
   Download,
   LayoutGrid,
   LayoutList,
-  Layers,
-  LogIn,
-  LogOut,
-  Menu,
   Plus,
-  RotateCcw,
   Search,
-  Settings,
-  UserCheck,
-  X,
 } from 'lucide-react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {api, ApiError} from './api/client.ts';
@@ -46,43 +37,19 @@ import {exportEquipmentCsv, formatEquipmentCode} from './utils/format.ts';
 type NavView = 'inventory' | 'activity' | 'settings';
 type TypeFilterValue = 'All' | (typeof EQUIPMENT_TYPES)[number];
 
-function EyeRovLogo() {
-  return (
-    <svg
-      width="26"
-      height="26"
-      viewBox="0 0 28 28"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect width="28" height="28" rx="6" fill="#F8FAFC" />
-      <rect x="0.5" y="0.5" width="27" height="27" rx="5.5" stroke="#CBD5E1" />
-      <path
-        d="M5.5 14C7.7 10.2 10.6 8.3 14 8.3C17.4 8.3 20.3 10.2 22.5 14C20.3 17.8 17.4 19.7 14 19.7C10.6 19.7 7.7 17.8 5.5 14Z"
-        stroke="#0F172A"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <circle cx="14" cy="14" r="2.5" fill="#0F172A" />
-    </svg>
-  );
-}
-
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
 export default function App() {
   const [activeView, setActiveView] = useState<NavView>('inventory');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Inventory data
+  // Equipment list
   const [allEquipment, setAllEquipment] = useState<Equipment[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Persistent activity log
+  // Activity log
   const [feedEntries, setFeedEntries] = useState<FeedEntry[]>([]);
   const [activityLoading, setActivityLoading] = useState(true);
 
@@ -105,7 +72,7 @@ export default function App() {
     [allEquipment, selectedItemId]
   );
 
-  // Auth state (JWT kept strictly in memory)
+  // Auth state (JWT kept in memory)
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
@@ -114,7 +81,7 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const pendingActionRef = useRef<((token: string) => void | Promise<void>) | null>(null);
 
-  // CRUD modals & pending mutation states
+  // Modals
   const [equipmentModalOpen, setEquipmentModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Equipment | null>(null);
   const [equipmentSubmitting, setEquipmentSubmitting] = useState(false);
@@ -123,7 +90,7 @@ export default function App() {
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
 
-  // Live sync state
+  // WebSocket & toasts
   const [wsState, setWsState] = useState<WsConnectionState>('connecting');
   const [activeConnections, setActiveConnections] = useState<number>(1);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -189,7 +156,7 @@ export default function App() {
         }))
       );
     } catch {
-      // Fail quietly; live WS events still populate
+      // Live WS events still show up even if activity fetch fails
     } finally {
       if (showLoader) setActivityLoading(false);
     }
@@ -200,7 +167,7 @@ export default function App() {
     void fetchActivity(true);
   }, [fetchEquipment, fetchActivity]);
 
-  // Periodically refresh relative timestamps
+  // Refresh relative timestamps every 30s
   const [, setClockTick] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => setClockTick((t) => t + 1), 30_000);
@@ -250,7 +217,7 @@ export default function App() {
         );
 
         if (!isLocal) {
-          pushToast(summary, 'success', `Updated by ${actor}`);
+          pushToast(summary, 'success', `By ${actor}`);
         }
         return;
       }
@@ -296,7 +263,7 @@ export default function App() {
               : updated.status === 'Maintenance'
                 ? 'warning'
                 : 'info';
-          pushToast(summary, tone, `Updated by ${actor}`);
+          pushToast(summary, tone, `By ${actor}`);
         }
         return;
       }
@@ -308,7 +275,7 @@ export default function App() {
         const isLocal = consumeLocalMutation('equipment_deleted', deleted.id);
         const actor = payload.actor || 'operator';
         const itemLabel = deleted.name || formatEquipmentCode(deleted.id);
-        const summary = `${itemLabel} removed from inventory`;
+        const summary = `${itemLabel} deleted`;
 
         setFeedEntries((prev) =>
           [
@@ -326,7 +293,7 @@ export default function App() {
         );
 
         if (!isLocal) {
-          pushToast(summary, 'warning', `Updated by ${actor}`);
+          pushToast(summary, 'warning', `By ${actor}`);
         }
       }
     },
@@ -433,7 +400,7 @@ export default function App() {
     });
   }, [ensureAuth]);
 
-  // Practical keyboard shortcuts: "/" focuses search, "n" opens add dialog
+  // Shortcuts: "/" focuses search, "n" opens add modal
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -509,7 +476,7 @@ export default function App() {
   const handleAuthExpired = () => {
     setAuthToken(null);
     setUser(null);
-    setLoginReason('Session expired. Sign in again to continue.');
+    setLoginReason('Session expired. Sign in again.');
     setLoginOpen(true);
   };
 
@@ -522,7 +489,7 @@ export default function App() {
   };
 
   const openDeleteModal = (item: Equipment) => {
-    ensureAuth(`Sign in to remove ${item.name}.`, () => {
+    ensureAuth(`Sign in to delete ${item.name}.`, () => {
       setDeleteTarget(item);
     });
   };
@@ -624,7 +591,7 @@ export default function App() {
   const handleConfirmDelete = async (item: Equipment) => {
     if (!authToken) {
       setDeleteTarget(null);
-      ensureAuth('Sign in to remove equipment.', () => setDeleteTarget(item));
+      ensureAuth('Sign in to delete equipment.', () => setDeleteTarget(item));
       return;
     }
 
@@ -635,7 +602,7 @@ export default function App() {
       setAllEquipment((prev) => prev.filter((row) => row.id !== item.id));
       if (selectedItemId === item.id) setSelectedItemId(null);
       setDeleteTarget(null);
-      pushToast(`${item.name} removed`, 'warning');
+      pushToast(`${item.name} deleted`, 'warning');
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setDeleteTarget(null);
@@ -643,7 +610,7 @@ export default function App() {
         return;
       }
       pushToast(
-        'Could not remove item',
+        'Could not delete item',
         'error',
         err instanceof Error ? err.message : 'Please try again.'
       );
@@ -654,370 +621,279 @@ export default function App() {
 
   const connectionMeta =
     wsState === 'live'
-      ? {
-          label: 'Live',
-          dot: 'bg-emerald-500',
-          text: 'text-neutral-600',
-        }
+      ? {label: 'Live', dot: 'bg-emerald-500', text: 'text-gray-600'}
       : wsState === 'reconnecting' || wsState === 'connecting'
         ? {
             label: wsState === 'connecting' ? 'Connecting' : 'Reconnecting',
-            dot: 'bg-amber-500 animate-pulse',
+            dot: 'bg-amber-400',
             text: 'text-amber-700',
           }
-        : {
-            label: 'Offline',
-            dot: 'bg-red-500',
-            text: 'text-red-700',
-          };
+        : {label: 'Offline', dot: 'bg-rose-500', text: 'text-red-700'};
 
-  const navItems: Array<{id: NavView; label: string; icon: typeof Layers}> = [
-    {id: 'inventory', label: 'Inventory', icon: Layers},
-    {id: 'activity', label: 'Activity', icon: Activity},
-    {id: 'settings', label: 'Settings', icon: Settings},
+  const navItems: Array<{id: NavView; label: string}> = [
+    {id: 'inventory', label: 'Inventory'},
+    {id: 'activity', label: 'Activity'},
+    {id: 'settings', label: 'Settings'},
   ];
 
-  const pageTitle =
-    activeView === 'inventory'
-      ? 'Inventory'
-      : activeView === 'activity'
-        ? 'Activity'
-        : 'Settings';
-
   return (
-    <div className="flex min-h-screen bg-[#FAFAFA] text-neutral-900">
-      {/* Mobile Sidebar Backdrop */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/30 lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[232px] shrink-0 flex-col border-r border-neutral-200 bg-white transition-transform duration-200 lg:static lg:translate-x-0 ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        <div className="flex h-16 items-center justify-between border-b border-neutral-200 px-5">
-          <div className="flex items-center gap-2.5">
-            <EyeRovLogo />
-            <span className="font-display text-[15px] font-semibold tracking-tight text-neutral-900 whitespace-nowrap">
-              EyeROV
+    <div className="min-h-screen bg-gray-50 text-gray-900">
+      {/* Simple top bar */}
+      <header className="border-b border-gray-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 sm:px-6">
+          <div className="flex items-center gap-6">
+            <span className="py-3.5 text-base font-semibold tracking-tight text-gray-900 whitespace-nowrap">
+              EyeROV Tracker
             </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close navigation menu"
-            className="rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 lg:hidden cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
 
-        <nav aria-label="Primary navigation" className="flex-1 space-y-0.5 px-3 py-4">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeView === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setActiveView(item.id);
-                  setMobileMenuOpen(false);
-                }}
-                aria-current={active ? 'page' : undefined}
-                className={`flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-150 cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-neutral-100 text-neutral-900 font-medium'
-                    : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {item.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Bottom Operator Auth Panel */}
-        <div className="border-t border-neutral-200 p-4">
-          <p className="mb-3 text-[11px] text-neutral-400">Kochi R&amp;D Lab</p>
-          {user ? (
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-600">
-                  <UserCheck className="h-3.5 w-3.5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-neutral-900">
-                    {user.full_name}
-                  </p>
-                  <p className="truncate text-[11px] text-neutral-500">{user.email}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer whitespace-nowrap"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign out
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                pendingActionRef.current = null;
-                setLoginReason(null);
-                setAuthError(null);
-                setLoginOpen(true);
-                setMobileMenuOpen(false);
-              }}
-              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white text-xs font-medium text-neutral-800 transition-colors hover:bg-neutral-100 cursor-pointer whitespace-nowrap"
-            >
-              <LogIn className="h-3.5 w-3.5" />
-              Sign in
-            </button>
-          )}
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className="rounded-lg border border-neutral-200 p-2 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 lg:hidden cursor-pointer shrink-0"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
-            <h1 className="truncate font-display text-lg font-semibold tracking-tight text-neutral-900 whitespace-nowrap">
-              {pageTitle}
-            </h1>
+            <nav aria-label="Main navigation" className="flex items-center gap-4">
+              {navItems.map((item) => {
+                const active = activeView === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveView(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`border-b-2 py-3.5 text-sm transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'border-gray-900 font-medium text-gray-900'
+                        : 'border-transparent text-gray-500 hover:text-gray-900'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
+          <div className="flex items-center gap-3 py-2 sm:py-0">
             <button
               type="button"
               onClick={() => wsClientRef.current?.forceReconnect()}
-              title={`${activeConnections} active tab${activeConnections === 1 ? '' : 's'}. Click to reconnect.`}
-              className={`inline-flex items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 cursor-pointer whitespace-nowrap shrink-0 ${connectionMeta.text}`}
+              title={`${activeConnections} open tab${activeConnections === 1 ? '' : 's'}. Click to reconnect.`}
+              className={`inline-flex items-center gap-1.5 text-xs cursor-pointer whitespace-nowrap ${connectionMeta.text}`}
             >
               <span
                 aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${connectionMeta.dot}`}
+                className={`h-2 w-2 rounded-full ${connectionMeta.dot}`}
               />
-              <span>{connectionMeta.label}</span>
+              {connectionMeta.label}
             </button>
+
+            <span className="h-4 w-px bg-gray-200" aria-hidden="true" />
+
+            {user ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                title={`Signed in as ${user.email}`}
+                className="text-xs text-gray-600 hover:text-gray-900 cursor-pointer whitespace-nowrap"
+              >
+                Sign out
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  pendingActionRef.current = null;
+                  setLoginReason(null);
+                  setAuthError(null);
+                  setLoginOpen(true);
+                }}
+                className="text-xs font-medium text-gray-700 hover:text-gray-900 cursor-pointer whitespace-nowrap"
+              >
+                Sign in
+              </button>
+            )}
 
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex h-8 items-center gap-1 rounded-md bg-gray-900 px-3 text-xs font-medium text-white hover:bg-gray-800 cursor-pointer whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Add equipment</span>
-              <span className="sm:hidden">Add</span>
+              Add item
             </button>
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* Workspace */}
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          {activeView === 'inventory' && (
-            <div className="space-y-5">
-              <StatsBar
-                items={allEquipment}
-                activeStatus={statusFilter}
-                onSelectStatus={setStatusFilter}
-              />
+      {/* Main content */}
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        {activeView === 'inventory' && (
+          <div className="space-y-4">
+            <StatsBar
+              items={allEquipment}
+              activeStatus={statusFilter}
+              onSelectStatus={setStatusFilter}
+            />
 
-              {loadError && (
-                <div
-                  role="alert"
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-xs text-red-800"
+            {loadError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"
+              >
+                <span>{loadError}</span>
+                <button
+                  type="button"
+                  onClick={() => void fetchEquipment(true)}
+                  className="rounded border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-50 cursor-pointer"
                 >
-                  <span>{loadError}</span>
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {/* Search & toolbar */}
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-1 flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px] max-w-sm">
+                  <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                  />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search name, serial, location..."
+                    aria-label="Search equipment"
+                    className="h-9 w-full rounded-md border border-gray-300 bg-white pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none"
+                  />
+                </div>
+
+                <select
+                  aria-label="Filter by type"
+                  value={typeFilter}
+                  onChange={(e) => setTypeFilter(e.target.value as TypeFilterValue)}
+                  className="h-9 rounded-md border border-gray-300 bg-white px-2.5 text-sm text-gray-700 focus:border-gray-900 focus:outline-none cursor-pointer"
+                >
+                  <option value="All">All types</option>
+                  {EQUIPMENT_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+
+                {hasActiveFilters && (
                   <button
                     type="button"
-                    onClick={() => void fetchEquipment(true)}
-                    className="h-8 rounded-lg border border-red-300 px-3 text-xs font-medium text-red-900 hover:bg-red-100 cursor-pointer"
+                    onClick={resetFilters}
+                    className="h-9 rounded-md border border-gray-300 bg-white px-3 text-xs text-gray-700 hover:bg-gray-50 cursor-pointer"
                   >
-                    Retry
+                    Clear
                   </button>
-                </div>
-              )}
-
-              {/* Search & Controls */}
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
-                  <div className="relative flex-1 max-w-md">
-                    <Search
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
-                    />
-                    <input
-                      ref={searchInputRef}
-                      type="search"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search name, serial, or location...  (/)"
-                      aria-label="Search equipment"
-                      className="h-9 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 placeholder:text-neutral-400 transition-colors hover:border-neutral-300 focus:border-slate-900 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <select
-                      aria-label="Filter by category"
-                      value={typeFilter}
-                      onChange={(e) => setTypeFilter(e.target.value as TypeFilterValue)}
-                      className="h-9 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 transition-colors hover:border-neutral-300 focus:border-slate-900 focus:outline-none cursor-pointer"
-                    >
-                      <option value="All">All categories</option>
-                      {EQUIPMENT_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                          {type}
-                        </option>
-                      ))}
-                    </select>
-
-                    {hasActiveFilters && (
-                      <button
-                        type="button"
-                        onClick={resetFilters}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer whitespace-nowrap"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        Reset
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 sm:justify-end">
-                  <span className="text-xs text-neutral-500 tabular-nums whitespace-nowrap">
-                    {filteredEquipment.length} of {allEquipment.length}
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => exportEquipmentCsv(filteredEquipment)}
-                      disabled={filteredEquipment.length === 0}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Export
-                    </button>
-
-                    <div
-                      role="group"
-                      aria-label="Layout view"
-                      className="inline-flex rounded-lg border border-neutral-200 bg-white p-0.5"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setViewMode('table')}
-                        aria-label="Table view"
-                        aria-pressed={viewMode === 'table'}
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer ${
-                          viewMode === 'table'
-                            ? 'bg-neutral-100 text-neutral-900'
-                            : 'text-neutral-400 hover:text-neutral-800'
-                        }`}
-                      >
-                        <LayoutList className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setViewMode('cards')}
-                        aria-label="Card view"
-                        aria-pressed={viewMode === 'cards'}
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer ${
-                          viewMode === 'cards'
-                            ? 'bg-neutral-100 text-neutral-900'
-                            : 'text-neutral-400 hover:text-neutral-800'
-                        }`}
-                      >
-                        <LayoutGrid className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
 
-              <EquipmentTable
-                items={filteredEquipment}
-                totalCount={allEquipment.length}
-                loading={loading}
-                viewMode={viewMode}
-                updatingId={updatingId}
-                hasActiveFilters={hasActiveFilters}
-                sortKey={sortKey}
-                sortDir={sortDir}
-                onSort={handleSort}
-                onSelect={(item) => setSelectedItemId(item.id)}
-                onStatusChange={handleStatusChange}
-                onEdit={openEditModal}
-                onDelete={openDeleteModal}
-                onResetFilters={resetFilters}
-                onOpenAdd={openAddModal}
-              />
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
+                <span className="text-xs text-gray-500 tabular-nums whitespace-nowrap">
+                  {filteredEquipment.length} of {allEquipment.length}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => exportEquipmentCsv(filteredEquipment)}
+                  disabled={filteredEquipment.length === 0}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 text-xs text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Export
+                </button>
+
+                <div
+                  role="group"
+                  aria-label="Layout view"
+                  className="inline-flex rounded-md border border-gray-300 bg-white p-0.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('table')}
+                    aria-label="Table view"
+                    aria-pressed={viewMode === 'table'}
+                    className={`inline-flex h-7 w-7 items-center justify-center rounded cursor-pointer ${
+                      viewMode === 'table'
+                        ? 'bg-gray-100 text-gray-900'
+                        : 'text-gray-400 hover:text-gray-800'
+                    }`}
+                  >
+                    <LayoutList className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('cards')}
+                    aria-label="Card view"
+                    aria-pressed={viewMode === 'cards'}
+                    className={`inline-flex h-7 w-7 items-center justify-center rounded cursor-pointer ${
+                      viewMode === 'cards'
+                        ? 'bg-gray-100 text-gray-900'
+                        : 'text-gray-400 hover:text-gray-800'
+                    }`}
+                  >
+                    <LayoutGrid className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
             </div>
-          )}
 
-          {activeView === 'activity' && (
-            <LiveFeedPanel
-              entries={feedEntries}
-              loading={activityLoading}
-              connectionState={wsState}
-              activeConnections={activeConnections}
-              onRefresh={() => void fetchActivity(true)}
+            <EquipmentTable
+              items={filteredEquipment}
+              totalCount={allEquipment.length}
+              loading={loading}
+              viewMode={viewMode}
+              updatingId={updatingId}
+              hasActiveFilters={hasActiveFilters}
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onSort={handleSort}
+              onSelect={(item) => setSelectedItemId(item.id)}
+              onStatusChange={handleStatusChange}
+              onEdit={openEditModal}
+              onDelete={openDeleteModal}
+              onResetFilters={resetFilters}
+              onOpenAdd={openAddModal}
             />
-          )}
+          </div>
+        )}
 
-          {activeView === 'settings' && (
-            <SettingsPanel
-              user={user}
-              equipment={allEquipment}
-              onSignIn={() => {
-                pendingActionRef.current = null;
-                setLoginReason(null);
-                setAuthError(null);
-                setLoginOpen(true);
-              }}
-              onSignOut={handleLogout}
-            />
-          )}
-        </main>
-      </div>
+        {activeView === 'activity' && (
+          <LiveFeedPanel
+            entries={feedEntries}
+            loading={activityLoading}
+            connectionState={wsState}
+            activeConnections={activeConnections}
+            onRefresh={() => void fetchActivity(true)}
+          />
+        )}
 
-      {/* Right-hand detail drawer */}
+        {activeView === 'settings' && (
+          <SettingsPanel
+            user={user}
+            equipment={allEquipment}
+            onSignIn={() => {
+              pendingActionRef.current = null;
+              setLoginReason(null);
+              setAuthError(null);
+              setLoginOpen(true);
+            }}
+            onSignOut={handleLogout}
+          />
+        )}
+      </main>
+
       <EquipmentDetailDrawer
         item={selectedItem}
         updating={selectedItem !== null && updatingId === selectedItem.id}
         onClose={() => setSelectedItemId(null)}
         onStatusChange={handleStatusChange}
-        onEdit={(item) => {
-          openEditModal(item);
-        }}
-        onDelete={(item) => {
-          openDeleteModal(item);
-        }}
+        onEdit={(item) => openEditModal(item)}
+        onDelete={(item) => openDeleteModal(item)}
       />
 
-      {/* Modals & Toasts */}
       <EquipmentModal
         open={equipmentModalOpen}
         editingItem={editingItem}

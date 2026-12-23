@@ -10,7 +10,7 @@ interface StatsBarProps {
 }
 
 const STAT_DEFS: Array<{key: StatusFilterValue; label: string}> = [
-  {key: 'All', label: 'All units'},
+  {key: 'All', label: 'All'},
   {key: 'Available', label: 'Available'},
   {key: 'In Use', label: 'In Use'},
   {key: 'Maintenance', label: 'Maintenance'},
@@ -18,9 +18,8 @@ const STAT_DEFS: Array<{key: StatusFilterValue; label: string}> = [
 ];
 
 export function StatsBar({items, activeStatus, onSelectStatus}: StatsBarProps) {
-  const total = items.length;
   const counts: Record<StatusFilterValue, number> = {
-    All: total,
+    All: items.length,
     Available: 0,
     'In Use': 0,
     Maintenance: 0,
@@ -32,16 +31,15 @@ export function StatsBar({items, activeStatus, onSelectStatus}: StatsBarProps) {
   }
 
   return (
-    <section
-      aria-label="Equipment status summary"
-      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 overflow-hidden rounded-xl border border-neutral-200 bg-white divide-y sm:divide-y-0 sm:divide-x divide-neutral-200"
+    <div
+      aria-label="Filter by status"
+      className="flex flex-wrap items-center gap-2"
     >
       {STAT_DEFS.map((stat) => {
         const count = counts[stat.key];
-        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
         const isActive = activeStatus === stat.key;
         const dotClass =
-          stat.key === 'All' ? 'bg-slate-400' : statusColorClasses(stat.key).dot;
+          stat.key === 'All' ? '' : statusColorClasses(stat.key).dot;
 
         return (
           <button
@@ -49,29 +47,20 @@ export function StatsBar({items, activeStatus, onSelectStatus}: StatsBarProps) {
             type="button"
             onClick={() => onSelectStatus(stat.key)}
             aria-pressed={isActive}
-            className={`group flex flex-col items-start justify-between px-5 py-4 text-left transition-colors duration-150 cursor-pointer min-h-[92px] ${
+            className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm transition-colors cursor-pointer ${
               isActive
-                ? 'bg-neutral-50 shadow-[inset_0_-2px_0_0_#737373]'
-                : 'bg-white hover:bg-neutral-50/70'
+                ? 'border-gray-900 bg-white font-medium text-gray-900'
+                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:text-gray-900'
             }`}
           >
-            <span className="inline-flex items-center gap-2 text-xs font-medium text-neutral-600 group-hover:text-neutral-900 whitespace-nowrap">
-              {stat.key !== 'All' && (
-                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dotClass}`} />
-              )}
-              {stat.label}
-            </span>
-            <div className="mt-2.5 flex w-full items-baseline justify-between gap-2">
-              <span className="font-mono text-2xl font-semibold tracking-tight tabular-nums text-neutral-900">
-                {count}
-              </span>
-              <span className="font-mono text-xs tabular-nums text-neutral-400">
-                {stat.key === 'All' ? '100%' : `${pct}%`}
-              </span>
-            </div>
+            {stat.key !== 'All' && (
+              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dotClass}`} />
+            )}
+            <span>{stat.label}</span>
+            <span className="tabular-nums text-xs text-gray-500">{count}</span>
           </button>
         );
       })}
-    </section>
+    </div>
   );
 }

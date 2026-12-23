@@ -1,4 +1,4 @@
-import {MapPin, Pencil, Trash2, X} from 'lucide-react';
+import {Pencil, Trash2, X} from 'lucide-react';
 import {useEffect} from 'react';
 import type {Equipment, EquipmentStatus} from '../types/equipment.ts';
 import {
@@ -38,7 +38,7 @@ export function EquipmentDetailDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/25 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-black/25"
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawer-title"
@@ -46,17 +46,16 @@ export function EquipmentDetailDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-full w-full max-w-md flex-col border-l border-neutral-200 bg-white shadow-xl">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-neutral-200 px-6 py-5">
+      <div className="flex h-full w-full max-w-md flex-col border-l border-gray-200 bg-white shadow-lg">
+        <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4">
           <div className="min-w-0">
-            <p className="font-mono text-xs text-neutral-500 tabular-nums">
+            <p className="text-xs font-mono text-gray-500">
               {formatEquipmentCode(item.id)}
               {item.serial_number ? ` · ${item.serial_number}` : ''}
             </p>
             <h2
               id="drawer-title"
-              className="mt-1 text-base font-semibold text-neutral-900 leading-snug"
+              className="mt-0.5 text-base font-semibold text-gray-900"
             >
               {item.name}
             </h2>
@@ -65,16 +64,15 @@ export function EquipmentDetailDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close details"
-            className="rounded-md p-1.5 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer shrink-0"
+            className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 cursor-pointer shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-          <div className="flex items-center justify-between border-b border-neutral-100 pb-5">
-            <span className="text-xs font-medium text-neutral-500">Current status</span>
+        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5 text-sm">
+          <div className="flex items-center justify-between border-b border-gray-100 pb-4">
+            <span className="text-gray-600">Status</span>
             <InlineStatusSelect
               value={item.status}
               itemName={item.name}
@@ -83,69 +81,62 @@ export function EquipmentDetailDrawer({
             />
           </div>
 
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-5 text-sm">
+          <dl className="grid grid-cols-2 gap-4">
             <div>
-              <dt className="text-xs text-neutral-500">Category</dt>
-              <dd className="mt-1 font-medium text-neutral-900">{item.type}</dd>
+              <dt className="text-xs text-gray-500">Type</dt>
+              <dd className="mt-1 font-medium text-gray-900">{item.type}</dd>
             </div>
             <div>
-              <dt className="text-xs text-neutral-500">Serial number</dt>
-              <dd className="mt-1 font-mono text-xs text-neutral-900">
+              <dt className="text-xs text-gray-500">Serial number</dt>
+              <dd className="mt-1 font-mono text-xs text-gray-900">
                 {item.serial_number || '—'}
               </dd>
             </div>
             <div className="col-span-2">
-              <dt className="text-xs text-neutral-500">Location</dt>
-              <dd className="mt-1 flex items-center gap-1.5 text-sm text-neutral-900">
-                <MapPin className="h-3.5 w-3.5 text-neutral-400 shrink-0" aria-hidden="true" />
+              <dt className="text-xs text-gray-500">Location</dt>
+              <dd className="mt-1 text-gray-900">
                 {item.location || 'Kochi Lab — Bay A'}
               </dd>
             </div>
           </dl>
 
-          <div className="border-t border-neutral-100 pt-5">
-            <h3 className="text-xs font-medium text-neutral-500">Technician notes</h3>
-            <p className="mt-2 whitespace-pre-wrap rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-3 text-sm text-neutral-700 leading-relaxed">
-              {item.notes || 'No maintenance or deployment notes recorded.'}
+          <div className="border-t border-gray-100 pt-4">
+            <h3 className="text-xs text-gray-500">Notes</h3>
+            <p className="mt-1.5 whitespace-pre-wrap rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-700">
+              {item.notes || 'No notes added.'}
             </p>
           </div>
 
-          <div className="border-t border-neutral-100 pt-5 space-y-2.5 text-xs">
+          <div className="border-t border-gray-100 pt-4 space-y-1.5 text-xs text-gray-600">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-neutral-500">Last updated</span>
-              <span
-                className="font-mono text-neutral-700 tabular-nums"
-                title={formatExactTimestamp(item.updated_at)}
-              >
+              <span className="text-gray-500">Last updated</span>
+              <span className="tabular-nums">
                 {formatRelativeTime(item.updated_at)} ({formatExactTimestamp(item.updated_at)})
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-neutral-500">Registered</span>
-              <span className="font-mono text-neutral-700 tabular-nums">
-                {formatExactTimestamp(item.created_at)}
-              </span>
+              <span className="text-gray-500">Created</span>
+              <span className="tabular-nums">{formatExactTimestamp(item.created_at)}</span>
             </div>
           </div>
         </div>
 
-        {/* Footer Actions */}
-        <div className="flex items-center justify-between gap-3 border-t border-neutral-200 bg-neutral-50/70 px-6 py-4">
+        <div className="flex items-center justify-between gap-3 border-t border-gray-200 bg-gray-50 px-5 py-3.5">
           <button
             type="button"
             onClick={() => onDelete(item)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 hover:bg-red-50 hover:text-red-700 hover:border-red-200 cursor-pointer"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Remove
+            Delete
           </button>
           <button
             type="button"
             onClick={() => onEdit(item)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-4 text-xs font-medium text-white transition-colors hover:bg-slate-800 cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-gray-900 px-3.5 text-sm font-medium text-white hover:bg-gray-800 cursor-pointer"
           >
             <Pencil className="h-3.5 w-3.5" />
-            Edit details
+            Edit
           </button>
         </div>
       </div>

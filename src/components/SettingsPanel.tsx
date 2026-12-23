@@ -1,4 +1,4 @@
-import {CheckCircle2, Download, LogIn, LogOut, PlayCircle} from 'lucide-react';
+import {Download, LogIn, LogOut} from 'lucide-react';
 import {useRef, useState} from 'react';
 import {api} from '../api/client.ts';
 import type {Equipment, HealthStatus, User} from '../types/equipment.ts';
@@ -12,23 +12,26 @@ interface SettingsPanelProps {
 }
 
 const WALKTHROUGH_CHAPTERS = [
-  {sec: 0, time: '0:00', title: 'Overview', caption: 'This is the EyeROV Equipment Tracker — a full-stack app for managing marine ROV hardware in real time.'},
-  {sec: 12, time: '0:12', title: 'Status summary & filtering', caption: 'The top summary strip counts units across Available, In Use, Maintenance, and Offline. Clicking any tile filters the table instantly.'},
-  {sec: 24, time: '0:24', title: 'Live search & sorting', caption: 'Press slash anytime to jump to search — lookup works across name, serial number, and location, and every column header supports sorting.'},
-  {sec: 36, time: '0:36', title: 'Table & card views', caption: 'Operators can switch between the compact table and a card layout with one click for quick dock checks.'},
-  {sec: 48, time: '0:48', title: 'Item detail drawer', caption: 'Clicking any row opens a detail drawer showing serial numbers, assigned locations, technician notes, and exact update timestamps.'},
-  {sec: 60, time: '1:00', title: 'Sign in & access control', caption: 'Read access is open to anyone, while write routes are protected by JWT authentication with one-click demo operator sign-in.'},
-  {sec: 72, time: '1:12', title: 'Adding equipment', caption: 'Signed-in operators can add equipment with validation on both client and server. New records broadcast to connected tabs over WebSockets.'},
-  {sec: 86, time: '1:26', title: 'Inline status updates', caption: 'Status can be updated inline right from the table. Other tabs update immediately, adjust summary counts, and show a brief notification.'},
-  {sec: 100, time: '1:40', title: 'Activity log', caption: 'Every addition, status change, and removal is stored in the Activity log with who made the change and when.'},
-  {sec: 110, time: '1:50', title: 'Settings & health check', caption: 'Settings includes CSV export, keyboard shortcuts, and a live database health check across FastAPI, SQLAlchemy, React, and Docker Compose.'},
+  {sec: 0, time: '0:00', title: 'Overview', caption: 'This is the EyeROV Tracker, a web app for tracking lab hardware across open browser tabs.'},
+  {sec: 6, time: '0:06', title: 'Top bar & live dot', caption: 'The top bar keeps navigation simple, with a live dot showing the WebSocket connection status.'},
+  {sec: 12, time: '0:12', title: 'Status filters', caption: 'Status counters at the top show live totals. Clicking any button filters the list right away.'},
+  {sec: 23, time: '0:23', title: 'Search & sorting', caption: 'Pressing slash jumps straight to search across names, serials, locations, and IDs. Every column header supports sorting.'},
+  {sec: 39, time: '0:39', title: 'Card view', caption: 'Switch from the table to card view with one click for quick checks on a tablet or laptop.'},
+  {sec: 50, time: '0:50', title: 'Detail panel', caption: 'Clicking any row opens a side panel with serial numbers, lab locations, notes, and exact timestamps.'},
+  {sec: 62, time: '1:02', title: 'Sign in & access', caption: 'Anyone can browse the inventory. JWT login protects write routes, with registration and one-click demo access.'},
+  {sec: 74, time: '1:14', title: 'Adding an item', caption: 'Signed-in users can add equipment with client and server validation. New items broadcast over WebSockets.'},
+  {sec: 90, time: '1:30', title: 'Inline status change', caption: 'Status can be changed right from the table. Other tabs update without refreshing and show a brief notification.'},
+  {sec: 103, time: '1:43', title: 'Delete confirmation', caption: 'Removing an item opens a confirmation dialog and broadcasts the removal to every connected tab.'},
+  {sec: 112, time: '1:52', title: 'Activity log', caption: 'The Activity tab records every add, update, and delete along with who made it and when.'},
+  {sec: 121, time: '2:01', title: 'Settings & health check', caption: 'Settings holds your account, CSV export, keyboard shortcuts, and a live database health check.'},
+  {sec: 134, time: '2:14', title: 'Stack overview', caption: 'The repo includes FastAPI with SQLAlchemy, a Node preview server, tests, and Docker Compose.'},
 ];
 
 export function SettingsPanel({user, equipment, onSignIn, onSignOut}: SettingsPanelProps) {
   const [checking, setChecking] = useState(false);
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showScript, setShowScript] = useState(true);
+  const [showScript, setShowScript] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const checkServer = async () => {
@@ -46,106 +49,27 @@ export function SettingsPanel({user, equipment, onSignIn, onSignOut}: SettingsPa
   const jumpTo = (sec: number) => {
     if (!videoRef.current) return;
     videoRef.current.currentTime = sec;
-    void videoRef.current.play().catch(() => {
-      // Autoplay might be blocked; seeking still works
-    });
+    void videoRef.current.play().catch(() => {});
   };
 
   return (
-    <div className="max-w-3xl space-y-6">
-      {/* App walkthrough video */}
-      <section className="rounded-xl border border-neutral-200 bg-white overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <PlayCircle className="h-4 w-4 text-neutral-500 shrink-0" aria-hidden="true" />
-            <div>
-              <h2 className="text-sm font-semibold text-neutral-900">
-                App walkthrough
-              </h2>
-              <p className="text-xs text-neutral-500">
-                2:00 overview of inventory, status updates, access control, and live sync.
-              </p>
-            </div>
-          </div>
-
-          <a
-            href="/eyerov-walkthrough.mp4"
-            download="eyerov-walkthrough.mp4"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-800 transition-colors hover:bg-neutral-100 whitespace-nowrap"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Download MP4
-          </a>
+    <div className="max-w-3xl space-y-5">
+      {/* Account */}
+      <section className="rounded-md border border-gray-200 bg-white divide-y divide-gray-200">
+        <div className="px-4 py-3">
+          <h2 className="text-sm font-semibold text-gray-900">Account</h2>
         </div>
-
-        <div className="bg-neutral-50 p-4">
-          <video
-            ref={videoRef}
-            src="/eyerov-walkthrough.mp4"
-            controls
-            playsInline
-            preload="metadata"
-            className="w-full rounded-lg border border-neutral-200 bg-white aspect-video"
-          />
-        </div>
-
-        <div className="border-t border-neutral-100 px-6 py-3 flex items-center justify-between">
-          <span className="text-xs font-medium text-neutral-600">
-            Chapters &amp; captions
-          </span>
-          <button
-            type="button"
-            onClick={() => setShowScript((prev) => !prev)}
-            className="text-xs font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
-          >
-            {showScript ? 'Hide' : 'Show'}
-          </button>
-        </div>
-
-        {showScript && (
-          <ul className="divide-y divide-neutral-100 border-t border-neutral-100 max-h-[340px] overflow-y-auto">
-            {WALKTHROUGH_CHAPTERS.map((ch) => (
-              <li key={ch.sec}>
-                <button
-                  type="button"
-                  onClick={() => jumpTo(ch.sec)}
-                  className="flex w-full items-start gap-3 px-6 py-3 text-left transition-colors hover:bg-neutral-50 cursor-pointer"
-                >
-                  <span className="font-mono text-xs text-neutral-400 tabular-nums shrink-0 mt-0.5 w-10">
-                    {ch.time}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <span className="text-xs font-semibold text-neutral-800">{ch.title}</span>
-                    <p className="mt-0.5 text-xs text-neutral-600 leading-relaxed">
-                      {ch.caption}
-                    </p>
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* Account section */}
-      <section className="rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-100">
-        <div className="px-6 py-4">
-          <h2 className="text-sm font-semibold text-neutral-900">Operator account</h2>
-          <p className="mt-0.5 text-xs text-neutral-500">
-            Changes to equipment records require an active operator session.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
           {user ? (
             <>
               <div>
-                <p className="text-sm font-medium text-neutral-900">{user.full_name}</p>
-                <p className="text-xs text-neutral-500">{user.email}</p>
+                <p className="text-sm font-medium text-gray-900">{user.full_name}</p>
+                <p className="text-xs text-gray-500">{user.email}</p>
               </div>
               <button
                 type="button"
                 onClick={onSignOut}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign out
@@ -154,16 +78,16 @@ export function SettingsPanel({user, equipment, onSignIn, onSignOut}: SettingsPa
           ) : (
             <>
               <div>
-                <p className="text-sm font-medium text-neutral-900">Not signed in</p>
-                <p className="text-xs text-neutral-500">
-                  Demo login: <span className="font-mono text-neutral-700">operator@eyerov.com</span>{' '}
-                  / <span className="font-mono text-neutral-700">eyerov123</span>
+                <p className="text-sm text-gray-700">Not signed in</p>
+                <p className="text-xs text-gray-500">
+                  Demo: <span className="font-mono text-gray-700">operator@eyerov.com</span> /{' '}
+                  <span className="font-mono text-gray-700">eyerov123</span>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onSignIn}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 cursor-pointer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-gray-900 px-3 text-xs font-medium text-white hover:bg-gray-800 cursor-pointer"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 Sign in
@@ -173,89 +97,51 @@ export function SettingsPanel({user, equipment, onSignIn, onSignOut}: SettingsPa
         </div>
       </section>
 
-      {/* Export section */}
-      <section className="rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-100">
-        <div className="px-6 py-4">
-          <h2 className="text-sm font-semibold text-neutral-900">Data export</h2>
-          <p className="mt-0.5 text-xs text-neutral-500">
-            Download the full equipment sheet including serial numbers, locations, and notes.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <span className="text-xs text-neutral-600 tabular-nums">
-            {equipment.length} total records in inventory
-          </span>
+      {/* Export & Health */}
+      <section className="rounded-md border border-gray-200 bg-white divide-y divide-gray-200">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+          <div>
+            <h2 className="text-sm font-semibold text-gray-900">Export CSV</h2>
+            <p className="text-xs text-gray-500 tabular-nums">
+              {equipment.length} items currently in the list.
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => exportEquipmentCsv(equipment)}
             disabled={equipment.length === 0}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-medium text-neutral-800 transition-colors hover:bg-neutral-100 cursor-pointer disabled:opacity-45"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
-            Export CSV
+            Download CSV
           </button>
         </div>
-      </section>
 
-      {/* Keyboard shortcuts */}
-      <section className="rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-100">
-        <div className="px-6 py-4">
-          <h2 className="text-sm font-semibold text-neutral-900">Keyboard shortcuts</h2>
-        </div>
-        <div className="px-6 py-4 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
-          <div className="flex items-center justify-between sm:justify-start sm:gap-3">
-            <kbd className="rounded border border-neutral-300 bg-neutral-50 px-1.5 py-0.5 font-mono text-[11px] text-neutral-700">
-              /
-            </kbd>
-            <span className="text-neutral-600">Focus search</span>
-          </div>
-          <div className="flex items-center justify-between sm:justify-start sm:gap-3">
-            <kbd className="rounded border border-neutral-300 bg-neutral-50 px-1.5 py-0.5 font-mono text-[11px] text-neutral-700">
-              N
-            </kbd>
-            <span className="text-neutral-600">New equipment</span>
-          </div>
-          <div className="flex items-center justify-between sm:justify-start sm:gap-3">
-            <kbd className="rounded border border-neutral-300 bg-neutral-50 px-1.5 py-0.5 font-mono text-[11px] text-neutral-700">
-              Esc
-            </kbd>
-            <span className="text-neutral-600">Close dialog or drawer</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Server status check */}
-      <section className="rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-100">
-        <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
           <div>
-            <h2 className="text-sm font-semibold text-neutral-900">Service status</h2>
-            <p className="mt-0.5 text-xs text-neutral-500">
-              Verify database connectivity and active sync connections.
-            </p>
+            <h2 className="text-sm font-semibold text-gray-900">Server status</h2>
+            <p className="text-xs text-gray-500">Check database and WebSocket connections.</p>
           </div>
           <button
             type="button"
             onClick={checkServer}
             disabled={checking}
-            className="inline-flex h-8 items-center rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-800 transition-colors hover:bg-neutral-100 cursor-pointer disabled:opacity-50"
+            className="inline-flex h-8 items-center rounded-md border border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50"
           >
-            {checking ? 'Checking...' : 'Check status'}
+            {checking ? 'Checking...' : 'Check'}
           </button>
         </div>
         {(health || error) && (
-          <div className="px-6 py-3.5 text-xs">
+          <div className="px-4 py-2.5 text-xs bg-gray-50">
             {health ? (
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-neutral-600">
-                <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Healthy
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-gray-600">
+                <span className="font-medium text-emerald-700">OK</span>
+                <span>{health.equipment_count} items</span>
+                <span>
+                  {health.active_ws_connections} open{' '}
+                  {health.active_ws_connections === 1 ? 'tab' : 'tabs'}
                 </span>
-                <span className="tabular-nums">{health.equipment_count} records</span>
-                <span className="tabular-nums">
-                  {health.active_ws_connections} active client
-                  {health.active_ws_connections === 1 ? '' : 's'}
-                </span>
-                <span className="font-mono text-neutral-500">
+                <span className="font-mono text-gray-500">
                   {formatExactTimestamp(health.timestamp)}
                 </span>
               </div>
@@ -263,6 +149,98 @@ export function SettingsPanel({user, equipment, onSignIn, onSignOut}: SettingsPa
               <span className="text-red-700">{error}</span>
             )}
           </div>
+        )}
+      </section>
+
+      {/* Shortcuts */}
+      <section className="rounded-md border border-gray-200 bg-white px-4 py-3.5">
+        <h2 className="text-sm font-semibold text-gray-900">Shortcuts</h2>
+        <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-600">
+          <span className="inline-flex items-center gap-2">
+            <kbd className="rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-mono text-gray-700">
+              /
+            </kbd>
+            Search
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <kbd className="rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-mono text-gray-700">
+              N
+            </kbd>
+            Add equipment
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <kbd className="rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-mono text-gray-700">
+              Esc
+            </kbd>
+            Close popup
+          </span>
+        </div>
+      </section>
+
+      {/* App walkthrough video */}
+      <section className="rounded-md border border-gray-200 bg-white overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+          <div>
+            <h2 className="text-sm font-semibold text-gray-900">App walkthrough</h2>
+            <p className="text-xs text-gray-500">
+              2:25 overview of inventory, status updates, access control, and live sync.
+            </p>
+          </div>
+
+          <a
+            href="/eyerov-walkthrough.mp4"
+            download="eyerov-walkthrough.mp4"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 hover:bg-gray-50 whitespace-nowrap"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download MP4
+          </a>
+        </div>
+
+        <div className="bg-gray-50 p-3">
+          <video
+            ref={videoRef}
+            src="/eyerov-walkthrough.mp4"
+            controls
+            playsInline
+            preload="metadata"
+            className="w-full rounded border border-gray-200 bg-white aspect-video"
+          />
+        </div>
+
+        <div className="border-t border-gray-200 px-4 py-2.5 flex items-center justify-between">
+          <span className="text-xs text-gray-600">Chapters &amp; captions</span>
+          <button
+            type="button"
+            onClick={() => setShowScript((prev) => !prev)}
+            className="text-xs text-gray-500 hover:text-gray-900 cursor-pointer"
+          >
+            {showScript ? 'Hide' : 'Show'}
+          </button>
+        </div>
+
+        {showScript && (
+          <ul className="divide-y divide-gray-200 border-t border-gray-200 max-h-[300px] overflow-y-auto">
+            {WALKTHROUGH_CHAPTERS.map((ch) => (
+              <li key={ch.sec}>
+                <button
+                  type="button"
+                  onClick={() => jumpTo(ch.sec)}
+                  className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-gray-50 cursor-pointer"
+                >
+                  <span className="font-mono text-xs text-gray-400 tabular-nums shrink-0 mt-0.5 w-9">
+                    {ch.time}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="text-xs font-medium text-gray-800">{ch.title}</span>
+                    <p className="mt-0.5 text-xs text-gray-500 leading-relaxed">
+                      {ch.caption}
+                    </p>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
     </div>

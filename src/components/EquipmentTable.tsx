@@ -2,18 +2,11 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  BatteryCharging,
-  Cable,
-  Compass,
-  Gamepad2,
-  MapPin,
-  Package,
   Pencil,
   Plus,
-  Radar,
   Trash2,
 } from 'lucide-react';
-import type {Equipment, EquipmentStatus, EquipmentType} from '../types/equipment.ts';
+import type {Equipment, EquipmentStatus} from '../types/equipment.ts';
 import {
   formatEquipmentCode,
   formatExactTimestamp,
@@ -42,24 +35,6 @@ interface EquipmentTableProps {
   onOpenAdd: () => void;
 }
 
-function TypeIcon({type}: {type: EquipmentType}) {
-  const cls = 'h-3.5 w-3.5 text-neutral-400 shrink-0';
-  switch (type) {
-    case 'ROV':
-      return <Compass className={cls} aria-hidden="true" />;
-    case 'Sensor':
-      return <Radar className={cls} aria-hidden="true" />;
-    case 'Tether':
-      return <Cable className={cls} aria-hidden="true" />;
-    case 'Battery':
-      return <BatteryCharging className={cls} aria-hidden="true" />;
-    case 'Controller':
-      return <Gamepad2 className={cls} aria-hidden="true" />;
-    default:
-      return <Package className={cls} aria-hidden="true" />;
-  }
-}
-
 function SortIcon({
   column,
   activeKey,
@@ -70,12 +45,12 @@ function SortIcon({
   direction: SortDirection;
 }) {
   if (column !== activeKey) {
-    return <ArrowUpDown className="h-3 w-3 text-neutral-300" aria-hidden="true" />;
+    return <ArrowUpDown className="h-3 w-3 text-gray-300" aria-hidden="true" />;
   }
   return direction === 'asc' ? (
-    <ArrowUp className="h-3 w-3 text-neutral-700" aria-hidden="true" />
+    <ArrowUp className="h-3 w-3 text-gray-700" aria-hidden="true" />
   ) : (
-    <ArrowDown className="h-3 w-3 text-neutral-700" aria-hidden="true" />
+    <ArrowDown className="h-3 w-3 text-gray-700" aria-hidden="true" />
   );
 }
 
@@ -98,48 +73,29 @@ export function EquipmentTable({
 }: EquipmentTableProps) {
   if (loading) {
     return (
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-        <div className="border-b border-neutral-200 bg-neutral-50/70 px-5 py-3 text-xs font-medium text-neutral-500">
-          Loading equipment...
-        </div>
-        <div className="divide-y divide-neutral-100">
-          {Array.from({length: 6}).map((_, idx) => (
-            <div key={idx} className="flex h-[58px] items-center gap-4 px-5">
-              <div className="h-3.5 w-14 rounded bg-neutral-100" />
-              <div className="flex-1 space-y-1.5">
-                <div className="h-3.5 max-w-[240px] rounded bg-neutral-100" />
-                <div className="h-2.5 max-w-[120px] rounded bg-neutral-100" />
-              </div>
-              <div className="hidden md:block h-3.5 w-28 rounded bg-neutral-100" />
-              <div className="h-7 w-28 rounded bg-neutral-100" />
-              <div className="hidden lg:block h-3.5 w-16 rounded bg-neutral-100" />
-            </div>
-          ))}
-        </div>
+      <div className="rounded-md border border-gray-200 bg-white px-4 py-12 text-center text-sm text-gray-500">
+        Loading equipment...
       </div>
     );
   }
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-neutral-200 bg-white px-6 py-16 text-center">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 text-neutral-400">
-          <Package className="h-5 w-5" />
-        </div>
-        <h3 className="mt-4 text-sm font-semibold text-neutral-900">
-          {totalCount === 0 ? 'No equipment logged yet' : 'No matching items'}
-        </h3>
-        <p className="mt-1 max-w-sm text-xs text-neutral-500">
-          {totalCount === 0
-            ? 'Add a vehicle, sensor, tether, or spare part to start tracking availability.'
-            : 'Try clearing your search or adjusting the category and status filters.'}
+      <div className="rounded-md border border-gray-200 bg-white px-6 py-14 text-center">
+        <p className="text-sm font-medium text-gray-900">
+          {totalCount === 0 ? 'No equipment yet' : 'No matching items'}
         </p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+        <p className="mt-1 text-sm text-gray-500">
+          {totalCount === 0
+            ? 'Add your first item to get started.'
+            : 'Try clearing the search or changing the filters.'}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {hasActiveFilters && totalCount > 0 && (
             <button
               type="button"
               onClick={onResetFilters}
-              className="h-9 rounded-lg border border-neutral-200 bg-white px-3.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 cursor-pointer whitespace-nowrap"
+              className="h-9 rounded-md border border-gray-300 bg-white px-3.5 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
             >
               Clear filters
             </button>
@@ -147,9 +103,9 @@ export function EquipmentTable({
           <button
             type="button"
             onClick={onOpenAdd}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-medium text-white transition-colors hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-gray-900 px-3.5 text-sm font-medium text-white hover:bg-gray-800 cursor-pointer"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
             Add equipment
           </button>
         </div>
@@ -159,29 +115,20 @@ export function EquipmentTable({
 
   if (viewMode === 'cards') {
     return (
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => {
           const isUpdating = updatingId === item.id;
           return (
             <article
               key={item.id}
               onClick={() => onSelect(item)}
-              className="flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-5 transition-colors hover:border-neutral-300 hover:bg-neutral-50/40 cursor-pointer"
+              className="flex flex-col justify-between rounded-md border border-gray-200 bg-white p-4 hover:border-gray-300 cursor-pointer"
             >
               <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-1.5 text-xs text-neutral-500">
-                    <TypeIcon type={item.type} />
-                    <span>{item.type}</span>
-                    {item.serial_number && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono text-[11px] text-neutral-400">
-                          {item.serial_number}
-                        </span>
-                      </>
-                    )}
-                  </div>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-xs text-gray-500">
+                    {formatEquipmentCode(item.id)} · {item.type}
+                  </span>
                   <div
                     className="flex items-center gap-0.5"
                     onClick={(e) => e.stopPropagation()}
@@ -190,7 +137,7 @@ export function EquipmentTable({
                       type="button"
                       onClick={() => onEdit(item)}
                       aria-label={`Edit ${item.name}`}
-                      className="rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer"
+                      className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-800 cursor-pointer"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -198,25 +145,25 @@ export function EquipmentTable({
                       type="button"
                       onClick={() => onDelete(item)}
                       aria-label={`Delete ${item.name}`}
-                      className="rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                      className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-700 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <h3 className="mt-2.5 text-sm font-semibold text-neutral-900 leading-snug">
+                <h3 className="mt-1.5 text-sm font-medium text-gray-900">
                   {item.name}
                 </h3>
 
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-neutral-500">
-                  <MapPin className="h-3.5 w-3.5 text-neutral-400 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.location || 'Kochi Lab — Bay A'}</span>
+                <p className="mt-1 text-xs text-gray-500">
+                  {item.location || 'Kochi Lab — Bay A'}
+                  {item.serial_number ? ` · ${item.serial_number}` : ''}
                 </p>
               </div>
 
               <div
-                className="mt-4 flex items-center justify-between gap-3 border-t border-neutral-100 pt-3.5"
+                className="mt-4 flex items-center justify-between gap-3 border-t border-gray-100 pt-3"
                 onClick={(e) => e.stopPropagation()}
               >
                 <InlineStatusSelect
@@ -227,7 +174,7 @@ export function EquipmentTable({
                 />
                 <span
                   title={formatExactTimestamp(item.updated_at)}
-                  className="font-mono text-xs text-neutral-400 tabular-nums whitespace-nowrap"
+                  className="text-xs text-gray-500 tabular-nums whitespace-nowrap"
                 >
                   {formatRelativeTime(item.updated_at)}
                 </span>
@@ -243,7 +190,7 @@ export function EquipmentTable({
     <button
       type="button"
       onClick={() => onSort(key)}
-      className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer whitespace-nowrap"
+      className="inline-flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-gray-900 cursor-pointer whitespace-nowrap"
     >
       {label}
       <SortIcon column={key} activeKey={sortKey} direction={sortDir} />
@@ -251,70 +198,68 @@ export function EquipmentTable({
   );
 
   return (
-    <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+    <div className="overflow-hidden rounded-md border border-gray-200 bg-white">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-neutral-200 bg-neutral-50/70">
-              <th scope="col" className="w-[88px] px-5 py-3 font-medium">
+            <tr className="border-b border-gray-200 bg-gray-50">
+              <th scope="col" className="w-[84px] px-4 py-2.5 font-medium">
                 {headerBtn('id', 'ID')}
               </th>
-              <th scope="col" className="min-w-[230px] px-4 py-3 font-medium">
-                {headerBtn('name', 'Equipment')}
+              <th scope="col" className="min-w-[220px] px-4 py-2.5 font-medium">
+                {headerBtn('name', 'Name')}
               </th>
-              <th scope="col" className="w-[116px] px-4 py-3 font-medium">
-                {headerBtn('type', 'Category')}
+              <th scope="col" className="w-[110px] px-4 py-2.5 font-medium">
+                {headerBtn('type', 'Type')}
               </th>
               <th
                 scope="col"
-                className="hidden md:table-cell min-w-[170px] px-4 py-3 font-medium"
+                className="hidden md:table-cell min-w-[160px] px-4 py-2.5 font-medium"
               >
                 {headerBtn('location', 'Location')}
               </th>
-              <th scope="col" className="w-[155px] px-4 py-3 font-medium">
+              <th scope="col" className="w-[155px] px-4 py-2.5 font-medium">
                 {headerBtn('status', 'Status')}
               </th>
               <th
                 scope="col"
-                className="hidden sm:table-cell w-[112px] px-4 py-3 font-medium"
+                className="hidden sm:table-cell w-[108px] px-4 py-2.5 font-medium"
               >
                 {headerBtn('updated_at', 'Updated')}
               </th>
               <th
                 scope="col"
-                className="w-[92px] px-5 py-3 text-right text-xs font-medium text-neutral-500"
+                className="w-[88px] px-4 py-2.5 text-right text-xs font-medium text-gray-600"
               >
                 Actions
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100 text-sm">
+          <tbody className="divide-y divide-gray-200 text-sm">
             {items.map((item) => {
               const isUpdating = updatingId === item.id;
               return (
                 <tr
                   key={item.id}
                   onClick={() => onSelect(item)}
-                  className="h-[58px] transition-colors hover:bg-neutral-50/90 cursor-pointer"
+                  className="hover:bg-gray-50 cursor-pointer"
                 >
-                  <td className="px-5 py-2.5 font-mono text-xs text-neutral-400 tabular-nums whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-xs text-gray-500 font-mono tabular-nums whitespace-nowrap">
                     {formatEquipmentCode(item.id)}
                   </td>
                   <td className="px-4 py-2.5">
-                    <div className="font-medium text-neutral-900 leading-snug line-clamp-1">
-                      {item.name}
-                    </div>
+                    <div className="font-medium text-gray-900">{item.name}</div>
                     {item.serial_number && (
-                      <div className="font-mono text-[11px] text-neutral-400 leading-tight mt-0.5">
+                      <div className="text-xs text-gray-500 font-mono">
                         {item.serial_number}
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-neutral-600 whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-sm text-gray-700 whitespace-nowrap">
                     {item.type}
                   </td>
-                  <td className="hidden md:table-cell px-4 py-2.5 text-xs text-neutral-600">
-                    <span className="line-clamp-1">{item.location || 'Kochi Lab — Bay A'}</span>
+                  <td className="hidden md:table-cell px-4 py-2.5 text-sm text-gray-600">
+                    {item.location || 'Kochi Lab — Bay A'}
                   </td>
                   <td
                     className="px-4 py-2.5 whitespace-nowrap"
@@ -329,20 +274,20 @@ export function EquipmentTable({
                   </td>
                   <td
                     title={formatExactTimestamp(item.updated_at)}
-                    className="hidden sm:table-cell px-4 py-2.5 font-mono text-xs text-neutral-400 tabular-nums whitespace-nowrap"
+                    className="hidden sm:table-cell px-4 py-2.5 text-xs text-gray-500 tabular-nums whitespace-nowrap"
                   >
                     {formatRelativeTime(item.updated_at)}
                   </td>
                   <td
-                    className="px-5 py-2.5 text-right whitespace-nowrap"
+                    className="px-4 py-2.5 text-right whitespace-nowrap"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="inline-flex items-center justify-end gap-0.5">
+                    <div className="inline-flex items-center justify-end gap-1">
                       <button
                         type="button"
                         onClick={() => onEdit(item)}
                         aria-label={`Edit ${item.name}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-900 cursor-pointer"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -350,7 +295,7 @@ export function EquipmentTable({
                         type="button"
                         onClick={() => onDelete(item)}
                         aria-label={`Delete ${item.name}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded text-gray-500 hover:bg-red-50 hover:text-red-700 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

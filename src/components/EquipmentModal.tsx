@@ -95,7 +95,7 @@ export function EquipmentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4 py-6 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 py-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="equipment-modal-title"
@@ -103,38 +103,28 @@ export function EquipmentModal({
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
     >
-      <div className="animate-modal-in w-full max-w-lg rounded-xl border border-neutral-200 bg-white p-6 shadow-xl">
+      <div className="w-full max-w-lg rounded-md border border-gray-300 bg-white p-5 shadow-lg">
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2
-              id="equipment-modal-title"
-              className="text-base font-semibold text-neutral-900"
-            >
-              {editingItem ? 'Edit equipment' : 'Add equipment'}
-            </h2>
-            <p className="mt-0.5 text-xs text-neutral-500">
-              {editingItem
-                ? 'Update details, location, or maintenance notes.'
-                : 'Log a new vehicle, sensor, tether, or spare part.'}
-            </p>
-          </div>
+          <h2
+            id="equipment-modal-title"
+            className="text-base font-semibold text-gray-900"
+          >
+            {editingItem ? 'Edit equipment' : 'Add equipment'}
+          </h2>
           <button
             type="button"
             onClick={onClose}
             disabled={submitting}
             aria-label="Close dialog"
-            className="rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-800 cursor-pointer disabled:opacity-50"
+            className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 cursor-pointer disabled:opacity-50"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
           <div>
-            <label
-              htmlFor="equipment-name"
-              className="block text-xs font-medium text-neutral-700"
-            >
+            <label htmlFor="equipment-name" className="block text-sm font-medium text-gray-700">
               Name
             </label>
             <input
@@ -148,24 +138,21 @@ export function EquipmentModal({
                 setName(e.target.value);
                 if (validationError) setValidationError(null);
               }}
-              placeholder="e.g., ROV Tether 100m, Sonar Module A"
-              className="mt-1.5 h-9 w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-900 placeholder:text-neutral-400 transition-colors hover:border-neutral-400 focus:border-slate-900 focus:outline-none"
+              placeholder="e.g. ROV Tether 100m"
+              className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="equipment-type"
-                className="block text-xs font-medium text-neutral-700"
-              >
-                Category
+              <label htmlFor="equipment-type" className="block text-sm font-medium text-gray-700">
+                Type
               </label>
               <select
                 id="equipment-type"
                 value={type}
                 onChange={(e) => setType(e.target.value as EquipmentType)}
-                className="mt-1.5 h-9 w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-900 transition-colors hover:border-neutral-400 focus:border-slate-900 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-gray-900 focus:outline-none"
               >
                 {EQUIPMENT_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -176,17 +163,14 @@ export function EquipmentModal({
             </div>
 
             <div>
-              <label
-                htmlFor="equipment-status"
-                className="block text-xs font-medium text-neutral-700"
-              >
+              <label htmlFor="equipment-status" className="block text-sm font-medium text-gray-700">
                 Status
               </label>
               <select
                 id="equipment-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as EquipmentStatus)}
-                className="mt-1.5 h-9 w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-900 transition-colors hover:border-neutral-400 focus:border-slate-900 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-gray-900 focus:outline-none"
               >
                 {EQUIPMENT_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -199,10 +183,7 @@ export function EquipmentModal({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="equipment-serial"
-                className="block text-xs font-medium text-neutral-700"
-              >
+              <label htmlFor="equipment-serial" className="block text-sm font-medium text-gray-700">
                 Serial number
               </label>
               <input
@@ -211,16 +192,13 @@ export function EquipmentModal({
                 maxLength={64}
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
-                placeholder="e.g., EYR-TNX-2405"
-                className="mt-1.5 h-9 w-full rounded-lg border border-neutral-300 bg-white px-3 font-mono text-xs text-neutral-900 placeholder:font-sans placeholder:text-neutral-400 transition-colors hover:border-neutral-400 focus:border-slate-900 focus:outline-none"
+                placeholder="Optional"
+                className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm font-mono text-gray-900 placeholder:font-sans placeholder:text-gray-400 focus:border-gray-900 focus:outline-none"
               />
             </div>
 
             <div>
-              <label
-                htmlFor="equipment-location"
-                className="block text-xs font-medium text-neutral-700"
-              >
+              <label htmlFor="equipment-location" className="block text-sm font-medium text-gray-700">
                 Location
               </label>
               <input
@@ -231,7 +209,7 @@ export function EquipmentModal({
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Kochi Lab — Bay A"
-                className="mt-1.5 h-9 w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-900 placeholder:text-neutral-400 transition-colors hover:border-neutral-400 focus:border-slate-900 focus:outline-none"
+                className="mt-1 h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none"
               />
               <datalist id="eyerov-locations">
                 {LOCATION_SUGGESTIONS.map((loc) => (
@@ -242,10 +220,7 @@ export function EquipmentModal({
           </div>
 
           <div>
-            <label
-              htmlFor="equipment-notes"
-              className="block text-xs font-medium text-neutral-700"
-            >
+            <label htmlFor="equipment-notes" className="block text-sm font-medium text-gray-700">
               Notes
             </label>
             <textarea
@@ -254,39 +229,35 @@ export function EquipmentModal({
               maxLength={400}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Maintenance observations, seal checks, or assigned dive kit..."
-              className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 transition-colors hover:border-neutral-400 focus:border-slate-900 focus:outline-none resize-none"
+              placeholder="Optional notes"
+              className="mt-1 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none resize-none"
             />
           </div>
 
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+              className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
             >
               {errorMessage}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
+          <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="h-9 rounded-lg border border-neutral-200 bg-white px-4 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="h-9 rounded-md border border-gray-300 bg-white px-4 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="h-9 rounded-lg bg-slate-900 px-4 text-xs font-medium text-white transition-colors hover:bg-slate-800 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              className="h-9 rounded-md bg-gray-900 px-4 text-sm font-medium text-white hover:bg-gray-800 cursor-pointer disabled:opacity-60"
             >
-              {submitting
-                ? 'Saving...'
-                : editingItem
-                  ? 'Save changes'
-                  : 'Add equipment'}
+              {submitting ? 'Saving...' : editingItem ? 'Save' : 'Add'}
             </button>
           </div>
         </form>

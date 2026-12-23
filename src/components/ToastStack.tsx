@@ -1,4 +1,4 @@
-import {CheckCircle2, Info, TriangleAlert, X, XCircle} from 'lucide-react';
+import {X} from 'lucide-react';
 import type {ToastItem} from '../types/equipment.ts';
 
 interface ToastStackProps {
@@ -13,31 +13,29 @@ export function ToastStack({toasts, onDismiss}: ToastStackProps) {
     <div
       aria-live="polite"
       aria-atomic="false"
-      className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 pointer-events-none px-4 sm:px-0"
+      className="fixed bottom-4 right-4 z-50 flex w-full max-w-xs flex-col gap-2 pointer-events-none px-4 sm:px-0"
     >
       {toasts.map((toast) => {
-        const icon =
-          toast.tone === 'success' ? (
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-          ) : toast.tone === 'warning' ? (
-            <TriangleAlert className="h-4 w-4 text-amber-600 shrink-0" />
-          ) : toast.tone === 'error' ? (
-            <XCircle className="h-4 w-4 text-red-600 shrink-0" />
-          ) : (
-            <Info className="h-4 w-4 text-neutral-500 shrink-0" />
-          );
+        const dotColor =
+          toast.tone === 'success'
+            ? 'bg-emerald-500'
+            : toast.tone === 'warning'
+              ? 'bg-amber-400'
+              : toast.tone === 'error'
+                ? 'bg-rose-400'
+                : 'bg-gray-400';
 
         return (
           <div
             key={toast.id}
             role="status"
-            className="animate-toast-in pointer-events-auto flex items-start gap-2.5 rounded-lg border border-neutral-200 bg-white px-3.5 py-3 shadow-md"
+            className="pointer-events-auto flex items-start gap-2.5 rounded-md border border-gray-300 bg-white px-3 py-2.5 shadow-sm"
           >
-            <div className="mt-0.5">{icon}</div>
+            <span aria-hidden="true" className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${dotColor}`} />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium text-neutral-900 leading-snug">{toast.title}</p>
+              <p className="text-sm text-gray-900 leading-snug">{toast.title}</p>
               {toast.description && (
-                <p className="mt-0.5 text-[11px] text-neutral-500 leading-snug">
+                <p className="mt-0.5 text-xs text-gray-500 leading-snug">
                   {toast.description}
                 </p>
               )}
@@ -46,7 +44,7 @@ export function ToastStack({toasts, onDismiss}: ToastStackProps) {
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="rounded p-0.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 cursor-pointer"
+              className="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>

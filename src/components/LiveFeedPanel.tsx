@@ -23,91 +23,59 @@ export function LiveFeedPanel({
   onRefresh,
 }: LiveFeedPanelProps) {
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-neutral-500">
-          Recent equipment updates and check-outs
-          <span className="mx-2 text-neutral-300" aria-hidden="true">
-            ·
-          </span>
-          <span className="tabular-nums">
-            {activeConnections} active {activeConnections === 1 ? 'session' : 'sessions'}
-          </span>
-          {connectionState !== 'live' && (
-            <>
-              <span className="mx-2 text-neutral-300" aria-hidden="true">
-                ·
-              </span>
-              <span className="capitalize text-amber-700">{connectionState}</span>
-            </>
-          )}
+        <p className="text-sm text-gray-600">
+          {activeConnections} open {activeConnections === 1 ? 'tab' : 'tabs'} connected
+          {connectionState !== 'live' ? ` (${connectionState})` : ''}
         </p>
 
         <button
           type="button"
           onClick={onRefresh}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-900 cursor-pointer whitespace-nowrap"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Refresh
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+      <div className="overflow-hidden rounded-md border border-gray-200 bg-white">
         {loading ? (
-          <div className="px-6 py-12 text-center text-xs text-neutral-400">
-            Loading recent activity...
+          <div className="px-4 py-10 text-center text-sm text-gray-500">
+            Loading activity...
           </div>
         ) : entries.length === 0 ? (
-          <div className="px-6 py-16 text-center">
-            <p className="text-sm font-medium text-neutral-900">No activity recorded yet</p>
-            <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
-              Updates will appear here when equipment is added, moved, or changes status.
-            </p>
+          <div className="px-4 py-12 text-center text-sm text-gray-500">
+            No changes logged yet.
           </div>
         ) : (
-          <ul className="divide-y divide-neutral-100">
+          <ul className="divide-y divide-gray-200">
             {entries.map((entry) => {
               const verbLabel =
                 entry.event === 'equipment_created'
                   ? 'Added'
                   : entry.event === 'equipment_updated'
                     ? 'Updated'
-                    : 'Removed';
-              const verbColor =
-                entry.event === 'equipment_created'
-                  ? 'text-emerald-700'
-                  : entry.event === 'equipment_updated'
-                    ? 'text-neutral-600'
-                    : 'text-red-700';
+                    : 'Deleted';
 
               return (
                 <li
                   key={entry.id}
-                  className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between hover:bg-neutral-50/70"
+                  className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between hover:bg-gray-50"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-neutral-900">{entry.summary}</p>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
-                      <span className={`font-medium ${verbColor}`}>{verbLabel}</span>
-                      <span aria-hidden="true" className="text-neutral-300">
-                        ·
-                      </span>
-                      <span className="font-mono text-neutral-500 tabular-nums">
-                        {formatEquipmentCode(entry.equipmentId)}
-                      </span>
-                      <span aria-hidden="true" className="text-neutral-300">
-                        ·
-                      </span>
-                      <span className="truncate">{entry.actor}</span>
-                    </div>
+                    <p className="text-sm text-gray-900">{entry.summary}</p>
+                    <p className="mt-0.5 text-xs text-gray-500">
+                      {verbLabel} · {formatEquipmentCode(entry.equipmentId)} · {entry.actor}
+                    </p>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
                     {entry.status && <StatusBadge status={entry.status} />}
                     <span
                       title={formatExactTimestamp(entry.timestamp)}
-                      className="font-mono text-xs text-neutral-400 tabular-nums whitespace-nowrap"
+                      className="text-xs text-gray-500 tabular-nums whitespace-nowrap"
                     >
                       {formatRelativeTime(entry.timestamp)}
                     </span>
